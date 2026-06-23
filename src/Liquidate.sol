@@ -59,11 +59,7 @@ contract Liquidate {
      * @param borrower The address of the borrower to liquidate
      * @param amountToRepay The amount of debt to repay (in loan tokens)
      */
-    function liquidatePosition(
-        MarketParams calldata marketParams,
-        address borrower,
-        uint256 amountToRepay
-    ) external {
+    function liquidatePosition(MarketParams calldata marketParams, address borrower, uint256 amountToRepay) external {
         // 1. Get loan token (USDC)
         address loanToken = marketParams.loanToken;
 

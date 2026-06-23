@@ -4,16 +4,9 @@ pragma solidity ^0.8.25;
 import "forge-std/Test.sol";
 
 import {Borrow} from "../src/Borrow.sol";
-import {
-    IMorpho,
-    MarketParams,
-    Id,
-    Position
-} from "morpho-blue/src/interfaces/IMorpho.sol";
+import {IMorpho, MarketParams, Id, Position} from "morpho-blue/src/interfaces/IMorpho.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import {
-    MorphoBalancesLib
-} from "morpho-blue/src/libraries/periphery/MorphoBalancesLib.sol";
+import {MorphoBalancesLib} from "morpho-blue/src/libraries/periphery/MorphoBalancesLib.sol";
 import {MarketParamsLib} from "morpho-blue/src/libraries/MarketParamsLib.sol";
 
 contract BorrowTest is Test {
@@ -21,8 +14,7 @@ contract BorrowTest is Test {
     using MarketParamsLib for MarketParams;
 
     // Morpho Blue core contract address
-    IMorpho constant MORPHO =
-        IMorpho(0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb);
+    IMorpho constant MORPHO = IMorpho(0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb);
 
     // WETH contract address on mainnet
     IERC20 constant WETH = IERC20(0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2);
@@ -54,11 +46,7 @@ contract BorrowTest is Test {
         deal(address(WETH), address(borrow), 10 ether);
 
         // Verify the contract has the expected starting balance
-        assertEq(
-            WETH.balanceOf(address(borrow)),
-            10 ether,
-            "Initial WETH balance incorrect"
-        );
+        assertEq(WETH.balanceOf(address(borrow)), 10 ether, "Initial WETH balance incorrect");
     }
 
     function testAddCollateralAndBorrow() public {
@@ -68,33 +56,19 @@ contract BorrowTest is Test {
         // Record initial balances
         uint256 initialWETH = WETH.balanceOf(address(borrow));
         uint256 initialUSDT = USDT.balanceOf(address(borrow));
-        uint256 initialDebt = MORPHO.expectedBorrowAssets(
-            marketParams,
-            address(borrow)
-        );
+        uint256 initialDebt = MORPHO.expectedBorrowAssets(marketParams, address(borrow));
 
         // Execute puzzle logic
         borrow.addCollateralAndBorrow(collateralAmount, borrowAmount);
 
         // Verify borrow position was created
-        uint256 finalDebt = MORPHO.expectedBorrowAssets(
-            marketParams,
-            address(borrow)
-        );
+        uint256 finalDebt = MORPHO.expectedBorrowAssets(marketParams, address(borrow));
         assertGt(finalDebt, initialDebt, "Borrow position not created");
-        assertGe(
-            finalDebt,
-            borrowAmount,
-            "Debt should be at least the borrowed amount"
-        );
+        assertGe(finalDebt, borrowAmount, "Debt should be at least the borrowed amount");
 
         // Verify WETH collateral was deposited
         uint256 finalWETH = WETH.balanceOf(address(borrow));
-        assertEq(
-            finalWETH,
-            initialWETH - collateralAmount,
-            "WETH collateral not deposited"
-        );
+        assertEq(finalWETH, initialWETH - collateralAmount, "WETH collateral not deposited");
 
         // Verify USDT was borrowed and received
         uint256 finalUSDT = USDT.balanceOf(address(borrow));
@@ -103,11 +77,7 @@ contract BorrowTest is Test {
         // Verify collateral is locked in Morpho using position()
         Id marketId = marketParams.id();
         Position memory position = MORPHO.position(marketId, address(borrow));
-        assertEq(
-            position.collateral,
-            collateralAmount,
-            "Collateral not locked in Morpho"
-        );
+        assertEq(position.collateral, collateralAmount, "Collateral not locked in Morpho");
     }
 
     function testBorrowWithFullCollateral() public {
@@ -118,25 +88,14 @@ contract BorrowTest is Test {
         borrow.addCollateralAndBorrow(collateralAmount, borrowAmount);
 
         // Verify all WETH was used as collateral
-        assertEq(
-            WETH.balanceOf(address(borrow)),
-            0,
-            "All WETH should be used as collateral"
-        );
+        assertEq(WETH.balanceOf(address(borrow)), 0, "All WETH should be used as collateral");
 
         // Verify borrow position exists
-        uint256 debt = MORPHO.expectedBorrowAssets(
-            marketParams,
-            address(borrow)
-        );
+        uint256 debt = MORPHO.expectedBorrowAssets(marketParams, address(borrow));
         assertGt(debt, 0, "Borrow position not created");
 
         // Verify USDT was received
-        assertGe(
-            USDT.balanceOf(address(borrow)),
-            borrowAmount,
-            "USDT not received"
-        );
+        assertGe(USDT.balanceOf(address(borrow)), borrowAmount, "USDT not received");
     }
 
     function testCollateralTracking() public {
@@ -148,10 +107,6 @@ contract BorrowTest is Test {
         // Verify the exact collateral amount is tracked in Morpho
         Id marketId = marketParams.id();
         Position memory position = MORPHO.position(marketId, address(borrow));
-        assertEq(
-            position.collateral,
-            collateralAmount,
-            "Collateral amount mismatch in Morpho"
-        );
+        assertEq(position.collateral, collateralAmount, "Collateral amount mismatch in Morpho");
     }
 }

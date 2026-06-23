@@ -52,10 +52,7 @@ contract Borrow {
      * @param collateralAmount The amount of WETH to deposit as collateral
      * @param borrowAmount The amount of USDT to borrow
      */
-    function addCollateralAndBorrow(
-        uint256 collateralAmount,
-        uint256 borrowAmount
-    ) external {
+    function addCollateralAndBorrow(uint256 collateralAmount, uint256 borrowAmount) external {
         // Add your code here
         // 1. Get collateral token (WETH)
         address collateral = marketParams.collateralToken;
@@ -64,12 +61,7 @@ contract Borrow {
         IERC20(collateral).approve(address(morpho), collateralAmount);
 
         // 3. Supply collateral
-        morpho.supplyCollateral(
-            marketParams,
-            collateralAmount,
-            address(this),
-            ""
-        );
+        morpho.supplyCollateral(marketParams, collateralAmount, address(this), "");
 
         // 4. Borrow USDT
         morpho.borrow(

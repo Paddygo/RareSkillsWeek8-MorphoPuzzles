@@ -2,9 +2,7 @@
 pragma solidity ^0.8.25;
 
 import {IMorpho} from "morpho-blue/src/interfaces/IMorpho.sol";
-import {
-    IMorphoFlashLoanCallback
-} from "morpho-blue/src/interfaces/IMorphoCallbacks.sol";
+import {IMorphoFlashLoanCallback} from "morpho-blue/src/interfaces/IMorphoCallbacks.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 /**
@@ -63,10 +61,7 @@ contract FlashLoan is IMorphoFlashLoanCallback {
      * @param assets The amount of tokens borrowed
      * @param data Encoded data containing the token address
      */
-    function onMorphoFlashLoan(
-        uint256 assets,
-        bytes calldata data
-    ) external override {
+    function onMorphoFlashLoan(uint256 assets, bytes calldata data) external override {
         // Add your code here
 
         //1. Decode the token address from the `data` parameter

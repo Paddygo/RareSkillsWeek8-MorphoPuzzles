@@ -2,10 +2,10 @@
 pragma solidity ^0.8.25;
 
 import "forge-std/Test.sol";
-import { Liquidate } from "../src/Liquidate.sol";
-import { IMorpho, MarketParams, Id, Position } from "morpho-blue/src/interfaces/IMorpho.sol";
-import { MarketParamsLib } from "morpho-blue/src/libraries/MarketParamsLib.sol";
-import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {Liquidate} from "../src/Liquidate.sol";
+import {IMorpho, MarketParams, Id, Position} from "morpho-blue/src/interfaces/IMorpho.sol";
+import {MarketParamsLib} from "morpho-blue/src/libraries/MarketParamsLib.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 /// -----------------------------------------------------------------------
 /// Mock Oracle (Allows us to control the price)
@@ -68,31 +68,27 @@ contract LiquidateTest is Test {
 
         // Switch to acting as the borrower
         vm.startPrank(borrower);
-        
+
         // Approve Morpho to take WETH
         WETH.approve(address(MORPHO), type(uint256).max);
-        
+
         // Supply 10 WETH collateral
         MORPHO.supplyCollateral(marketParams, 10 ether, borrower, "");
-        
+
         // Borrow 5,000 USDC
         MORPHO.borrow(marketParams, 5_000e6, 0, borrower, borrower);
-        
+
         vm.stopPrank();
 
         // 7. Setup LIQUIDATOR (The Puzzle Solution)
         liquidator = new Liquidate(address(MORPHO));
-        
+
         // Give the liquidator 10,000 USDC to repay debt
         // This is more robust than relying on whale addresses
         deal(address(USDC), address(liquidator), 10_000e6);
-        
+
         // Verify initial balance
-        assertEq(
-            USDC.balanceOf(address(liquidator)),
-            10_000e6,
-            "Liquidator should start with 10,000 USDC"
-        );
+        assertEq(USDC.balanceOf(address(liquidator)), 10_000e6, "Liquidator should start with 10,000 USDC");
     }
 
     function testLiquidation() public {
@@ -105,15 +101,15 @@ contract LiquidateTest is Test {
 
         uint256 wethBefore = WETH.balanceOf(address(liquidator));
         uint256 usdcBefore = USDC.balanceOf(address(liquidator));
-        
+
         // Verify borrower has debt and collateral
         assertGt(debtSharesBefore, 0, "Borrower should have debt");
         assertGt(collateralBefore, 0, "Borrower should have collateral");
-        
+
         // 2. CRASH THE MARKET 📉
         // Set price to $400. 10 ETH is now worth $4,000.
         // Debt is $5,000. LTV is > 100%. Position is underwater.
-        oracle.setPrice(400e24); 
+        oracle.setPrice(400e24);
 
         // 3. Execute Liquidation via the puzzle contract
         uint256 repayAmount = 1_000e6; // Repay 1,000 USDC
@@ -128,35 +124,19 @@ contract LiquidateTest is Test {
         uint256 usdcAfter = USDC.balanceOf(address(liquidator));
 
         // 5. Verify liquidation was successful
-        
+
         // Debt should be reduced
-        assertLt(
-            debtSharesAfter,
-            debtSharesBefore,
-            "Borrower's debt shares should decrease"
-        );
-        
+        assertLt(debtSharesAfter, debtSharesBefore, "Borrower's debt shares should decrease");
+
         // Collateral should be reduced (seized by liquidator)
-        assertLt(
-            collateralAfter,
-            collateralBefore,
-            "Borrower's collateral should decrease"
-        );
-        
+        assertLt(collateralAfter, collateralBefore, "Borrower's collateral should decrease");
+
         // Liquidator should receive WETH collateral
-        assertGt(
-            wethAfter,
-            wethBefore,
-            "Liquidator should receive WETH collateral"
-        );
-        
+        assertGt(wethAfter, wethBefore, "Liquidator should receive WETH collateral");
+
         // Liquidator should have spent USDC to repay debt
-        assertLt(
-            usdcAfter,
-            usdcBefore,
-            "Liquidator should have spent USDC"
-        );
-        
+        assertLt(usdcAfter, usdcBefore, "Liquidator should have spent USDC");
+
         // Verify USDC was spent (allow for interest accrual)
         uint256 usdcSpent = usdcBefore - usdcAfter;
         assertGt(usdcSpent, 0, "USDC should have been spent");
@@ -186,18 +166,14 @@ contract LiquidateTest is Test {
 
         assertLt(debtSharesAfter, debtSharesBefore, "Debt should be reduced");
         assertGt(debtSharesAfter, 0, "Some debt should remain");
-        
+
         // Verify liquidator received collateral
-        assertGt(
-            WETH.balanceOf(address(liquidator)),
-            0,
-            "Liquidator should receive collateral"
-        );
+        assertGt(WETH.balanceOf(address(liquidator)), 0, "Liquidator should receive collateral");
     }
 
     function testCannotLiquidateHealthyPosition() public {
         // Price is still healthy ($2000), so liquidation should fail
-        
+
         vm.expectRevert();
         liquidator.liquidatePosition(marketParams, borrower, 1_000e6);
     }
